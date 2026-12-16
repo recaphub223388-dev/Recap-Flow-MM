@@ -1,0 +1,44 @@
+name: Build RecapFlow MM Native APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack Native Android Project
+        run: unzip -o recapflow-mm-native-android.zip
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download Myanmar Unicode Fonts
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fL "https://github.com/google/fonts/raw/main/ofl/notosansmyanmar/NotoSansMyanmar%5Bwdth%2Cwght%5D.ttf" -o app/src/main/res/font/noto_sans_myanmar.ttf
+          curl -fL "https://github.com/google/fonts/raw/main/ofl/notoserifmyanmar/NotoSerifMyanmar-Bold.ttf" -o app/src/main/res/font/noto_serif_myanmar.ttf
+          curl -fL "https://github.com/google/fonts/raw/main/ofl/padauk/Padauk-Bold.ttf" -o app/src/main/res/font/padauk_bold.ttf
+          curl -fL "https://github.com/google/fonts/raw/main/ofl/tharlon/Tharlon-Regular.ttf" -o app/src/main/res/font/tharlon_regular.ttf
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload Native APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RecapFlow-MM-Native-Debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
